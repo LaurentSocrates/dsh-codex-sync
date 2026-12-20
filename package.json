@@ -67,6 +67,41 @@
       "platform": "web"
     }
   },
+  "codexCompat": {
+    "stateSchema": {
+      "minVersion": 5,
+      "maxVersion": 6
+    },
+    "requiredTables": [
+      "projects",
+      "project_roots",
+      "threads"
+    ],
+    "requiredColumns": {
+      "projects": [
+        "id",
+        "name",
+        "position"
+      ],
+      "project_roots": [
+        "project_id",
+        "position",
+        "path"
+      ],
+      "threads": [
+        "id",
+        "cwd",
+        "archived",
+        "name",
+        "thread_section_id",
+        "project_id"
+      ]
+    },
+    "rolloutFormats": [
+      "jsonl",
+      "jsonl.zst"
+    ]
+  },
   "engines": {
     "node": ">=22.5"
   },
