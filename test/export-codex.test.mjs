@@ -3,7 +3,30 @@ import assert from 'node:assert/strict'
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { buildRolloutJsonl, dshEventsToCodexMessages, exportToCodex, listExportCatalog, titleOf } from '../lib/export-codex.js'
+import { DatabaseSync } from 'node:sqlite'
+import { buildRolloutJsonl, dshEventsToCodexMessages, exportToCodex, getKnownCodexWorkspaces, indexCodexThreadDetailed, listExportCatalog, titleOf } from '../lib/export-codex.js'
+import { parseCodexSession } from '../lib/codex-reader.mjs'
+
+process.env.DSH_HOME = mkdtempSync(join(tmpdir(), 'cx-export-dsh-'))
+
+const THREADS_DDL = `CREATE TABLE threads (
+  id TEXT PRIMARY KEY, rollout_path TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL,
+  source TEXT NOT NULL, model_provider TEXT NOT NULL, cwd TEXT NOT NULL, title TEXT NOT NULL,
+  sandbox_policy TEXT NOT NULL, approval_mode TEXT NOT NULL, tokens_used INTEGER NOT NULL DEFAULT 0,
+  has_user_event INTEGER NOT NULL DEFAULT 0, archived INTEGER NOT NULL DEFAULT 0, cli_version TEXT NOT NULL DEFAULT '',
+  first_user_message TEXT NOT NULL DEFAULT '', memory_mode TEXT NOT NULL DEFAULT 'enabled',
+  preview TEXT NOT NULL DEFAULT '', recency_at INTEGER NOT NULL DEFAULT 0, recency_at_ms INTEGER NOT NULL DEFAULT 0,
+  history_mode TEXT NOT NULL DEFAULT 'legacy', is_pinned INTEGER NOT NULL DEFAULT 0,
+  thread_source TEXT, thread_section_id TEXT, project_id TEXT, created_at_ms INTEGER, updated_at_ms INTEGER
+)`
+
+function makeCodexHome({ withThreads = true } = {}) {
+  const home = mkdtempSync(join(tmpdir(), 'cx-export-db-'))
+  const db = new DatabaseSync(join(home, 'state_5.sqlite'))
+  if (withThreads) db.exec(THREADS_DDL)
+  db.close()
+  return home
+}
 
 test('dshEventsToCodexMessages keeps user and assistant text', () => {
   const msgs = dshEventsToCodexMessages([
@@ -327,8 +350,89 @@ test('listExportCatalog & exportToCodex: handle unchanged, updated, and missing 
   assert.match(updatedLines.join('\n'), /\[exported\] codex-codex-uuid-1  4 messages -> .* \(new copy; original Codex thread not overwritten\)/)
   assert.match(updatedLines.join('\n'), /exported 1, skipped 0, empty 0/)
 
-  // Dry-run mode for updated codex session
-  const dryLines = await exportToCodex(persistence, { ids: ['codex-codex-uuid-1'], dryRun: true }, home)
+  // Second export is skipped as unchanged (idempotent)
+  const againLines = await exportToCodex(persistence, { ids: ['codex-codex-uuid-1'] }, home)
+  assert.match(againLines.join('\n'), /\[skip-exported\] codex-codex-uuid-1/)
+  assert.match(againLines.join('\n'), /exported 0, skipped 1, empty 0/)
+
+  // Dry-run with force: would export a new copy
+  const dryLines = await exportToCodex(persistence, { ids: ['codex-codex-uuid-1'], dryRun: true, force: true }, home)
   assert.match(dryLines.join('\n'), /\[would-export\] codex-codex-uuid-1  4 messages -> .* \(new copy; original Codex thread not overwritten\)/)
   assert.match(dryLines.join('\n'), /would-export 1, skipped 0, empty 0/)
+})
+
+test('exportToCodex: indexes into state_5.sqlite, round-trips, and skips unchanged exports', async () => {
+  const home = makeCodexHome()
+  const dshHome = mkdtempSync(join(tmpdir(), 'cx-export-map-'))
+  const persistence = {
+    async list() { return [{ id: 'sess-native-a', cwd: '/tmp/proj', createdAt: Date.parse('2026-01-02T03:04:05Z') }] },
+    async inspect() {
+      return {
+        events: [
+          { type: 'user/message', time: 1000, data: { content: [{ type: 'text', text: 'hello' }] } },
+          { type: 'assistant/message', time: 2000, data: { message: { content: [{ type: 'text', text: 'world' }] } } },
+          { type: 'session/title', time: 3000, data: { title: 'My DSH Session' } },
+        ],
+      }
+    },
+  }
+  const opts = { ids: ['sess-native-a'], exportMapPath: join(dshHome, 'exports.json') }
+
+  const first = await exportToCodex(persistence, opts, home)
+  assert.match(first.join('\n'), /\[exported\] sess-native-a  2 messages -> .*\(indexed\)/)
+  const db = new DatabaseSync(join(home, 'state_5.sqlite'))
+  let rows = db.prepare('SELECT * FROM threads').all()
+  assert.equal(rows.length, 1)
+  assert.equal(rows[0].title, 'My DSH Session')
+  assert.equal(rows[0].history_mode, 'legacy')
+  const parsed = parseCodexSession(rows[0].rollout_path)
+  assert.equal(parsed.messages.map((m) => `${m.role}:${(m.blocks || []).filter((b) => b.type === 'text').map((b) => b.text).join('')}`).join('|'), 'user:hello|assistant:world')
+
+  const catalog = await listExportCatalog(persistence, { exportMapPath: opts.exportMapPath }, home)
+  const node = catalog.projects.flatMap((p) => p.sessions).find((s) => s.id === 'sess-native-a')
+  assert.equal(node.alreadyExported, true)
+  assert.ok(node.exportedAt > 0)
+
+  const second = await exportToCodex(persistence, opts, home)
+  assert.match(second.join('\n'), /\[skip-exported\] sess-native-a/)
+  rows = db.prepare('SELECT * FROM threads').all()
+  assert.equal(rows.length, 1)
+
+  const forced = await exportToCodex(persistence, { ...opts, force: true }, home)
+  assert.match(forced.join('\n'), /\[exported\] sess-native-a/)
+  rows = db.prepare('SELECT * FROM threads').all()
+  assert.equal(rows.length, 2)
+  db.close()
+})
+
+test('export: project_roots count as known workspaces; unknown cwd is exported with note; schema drift is reported', async () => {
+  const home = mkdtempSync(join(tmpdir(), 'cx-export-projects-'))
+  const db = new DatabaseSync(join(home, 'state_5.sqlite'))
+  db.exec(THREADS_DDL)
+  db.exec('CREATE TABLE projects (id TEXT PRIMARY KEY, name TEXT, position INTEGER)')
+  db.exec('CREATE TABLE project_roots (project_id TEXT, position INTEGER, path TEXT)')
+  db.exec("INSERT INTO projects (id, name, position) VALUES ('p1', 'Project One', 0)")
+  db.exec("INSERT INTO project_roots (project_id, position, path) VALUES ('p1', 0, '/tmp/known-proj')")
+  db.close()
+
+  assert.ok(getKnownCodexWorkspaces(home).has('/tmp/known-proj'))
+
+  const persistence = {
+    async list() { return [{ id: 'sess-unknown', cwd: '/tmp/unknown-workspace-xyz', createdAt: 100 }] },
+    async inspect() {
+      return { events: [{ type: 'user/message', data: { content: [{ type: 'text', text: 'hello' }] } }] }
+    },
+  }
+  const lines = await exportToCodex(persistence, { ids: ['sess-unknown'], dryRun: true }, home)
+  assert.match(lines.join('\n'), /workspace not yet in Codex — exported by cwd/)
+
+  const broken = mkdtempSync(join(tmpdir(), 'cx-export-broken-'))
+  const brokenDb = new DatabaseSync(join(broken, 'state_5.sqlite'))
+  brokenDb.exec('CREATE TABLE threads (id TEXT, cwd TEXT)')
+  brokenDb.close()
+  const result = indexCodexThreadDetailed(broken, {
+    uuid: '11111111-1111-7111-8111-111111111111', path: '/tmp/x.jsonl', cwd: '/tmp', createdAt: Date.now(), title: 't', firstUser: 'f',
+  })
+  assert.equal(result.ok, false)
+  assert.match(result.error, /missing columns/)
 })
