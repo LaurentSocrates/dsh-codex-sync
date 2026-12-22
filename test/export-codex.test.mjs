@@ -23,7 +23,11 @@ const THREADS_DDL = `CREATE TABLE threads (
 function makeCodexHome({ withThreads = true } = {}) {
   const home = mkdtempSync(join(tmpdir(), 'cx-export-db-'))
   const db = new DatabaseSync(join(home, 'state_5.sqlite'))
-  if (withThreads) db.exec(THREADS_DDL)
+  if (withThreads) {
+    db.exec(THREADS_DDL)
+    db.exec('CREATE TABLE projects (id TEXT PRIMARY KEY, name TEXT NOT NULL, metadata TEXT NOT NULL DEFAULT \'{}\', position INTEGER NOT NULL, created_at_ms INTEGER NOT NULL, updated_at_ms INTEGER NOT NULL)')
+    db.exec('CREATE TABLE project_roots (project_id TEXT NOT NULL, position INTEGER NOT NULL, path TEXT NOT NULL)')
+  }
   db.close()
   return home
 }
@@ -424,7 +428,7 @@ test('export: project_roots count as known workspaces; unknown cwd is exported w
     },
   }
   const lines = await exportToCodex(persistence, { ids: ['sess-unknown'], dryRun: true }, home)
-  assert.match(lines.join('\n'), /workspace not yet in Codex — exported by cwd/)
+  assert.match(lines.join('\n'), /workspace not yet in Codex — would create project "\[DSH迁移\] unknown-workspace-xyz"/)
 
   const broken = mkdtempSync(join(tmpdir(), 'cx-export-broken-'))
   const brokenDb = new DatabaseSync(join(broken, 'state_5.sqlite'))
@@ -435,4 +439,45 @@ test('export: project_roots count as known workspaces; unknown cwd is exported w
   })
   assert.equal(result.ok, false)
   assert.match(result.error, /missing columns/)
+})
+
+test('export: creates and reuses [DSH迁移] project for DSH-only cwd; reuses existing projects; dry-run creates nothing', async () => {
+  const home = makeCodexHome()
+  const seed = new DatabaseSync(join(home, 'state_5.sqlite'))
+  seed.exec("INSERT INTO projects (id, name, metadata, position, created_at_ms, updated_at_ms) VALUES ('p-known', 'Known', '{}', 0, 1, 1)")
+  seed.exec("INSERT INTO project_roots (project_id, position, path) VALUES ('p-known', 0, '/tmp/known-proj')")
+  seed.close()
+  const dshHome = mkdtempSync(join(tmpdir(), 'cx-export-projectmap-'))
+  const mapPath = join(dshHome, 'exports.json')
+  const persistence = {
+    async list() {
+      return [
+        { id: 's-dsh-1', cwd: '/tmp/dsh-only', createdAt: 100 },
+        { id: 's-dsh-2', cwd: '/tmp/dsh-only', createdAt: 101 },
+        { id: 's-known', cwd: '/tmp/known-proj/sub', createdAt: 102 },
+      ]
+    },
+    async inspect() {
+      return { events: [{ type: 'user/message', data: { content: [{ type: 'text', text: 'hi' }] } }] }
+    },
+  }
+
+  const dry = await exportToCodex(persistence, { ids: ['s-dsh-1'], dryRun: true, exportMapPath: mapPath }, home)
+  assert.match(dry.join('\n'), /would create project "\[DSH迁移\] dsh-only"/)
+  let db = new DatabaseSync(join(home, 'state_5.sqlite'))
+  assert.equal(db.prepare('SELECT count(*) AS c FROM projects').get().c, 1)
+  db.close()
+
+  const out = await exportToCodex(persistence, { ids: ['s-dsh-1', 's-dsh-2', 's-known'], exportMapPath: mapPath }, home)
+  assert.match(out.join('\n'), /created Codex project "\[DSH迁移\] dsh-only"/)
+  db = new DatabaseSync(join(home, 'state_5.sqlite'))
+  const projects = db.prepare('SELECT id, name FROM projects ORDER BY position').all()
+  assert.equal(projects.length, 2)
+  const migrated = projects.find((project) => project.name === '[DSH迁移] dsh-only')
+  assert.ok(migrated)
+  assert.equal(db.prepare('SELECT count(*) AS c FROM project_roots WHERE project_id = ?').get(migrated.id).c, 1)
+  const byProject = db.prepare('SELECT project_id, count(*) AS c FROM threads GROUP BY project_id').all()
+  assert.equal(byProject.find((row) => row.project_id === migrated.id).c, 2)
+  assert.equal(byProject.find((row) => row.project_id === 'p-known').c, 1)
+  db.close()
 })
