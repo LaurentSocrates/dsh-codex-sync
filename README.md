@@ -10,6 +10,10 @@
   <a href="README.zh-CN.md"><b>简体中文</b></a>
 </p>
 
+> **Fork note** — This is [LaurentSocrates/dsh-codex-sync](https://github.com/LaurentSocrates/dsh-codex-sync), forked from [Walvez/dsh-codex-sync](https://github.com/Walvez/dsh-codex-sync). Release **1.8.0** targets DSH `0.3.0-rc.2` and adds 3-tab Codex→DSH migration, sections/projects/standalone views, ignore lists, incremental sync and rollback, plus DSH→Codex export on the `feat/dsh-to-codex` branch.
+>
+> **Install via plugin index** — In DSH enable **Custom plugin indexes**, open **Plugins → Discover → Add index source**, and enter `https://github.com/LaurentSocrates/dsh-codex-sync`.
+
 [![npm version](https://img.shields.io/npm/v/dsh-codex-sync?color=cb3837&style=flat-square&logo=npm)](https://www.npmjs.com/package/dsh-codex-sync)
 [![npm downloads](https://img.shields.io/npm/dt/dsh-codex-sync?color=2088FF&style=flat-square&logo=npm)](https://www.npmjs.com/package/dsh-codex-sync)
 [![CI](https://github.com/Walvez/dsh-codex-sync/actions/workflows/ci.yml/badge.svg?style=flat-square)](https://github.com/Walvez/dsh-codex-sync/actions)

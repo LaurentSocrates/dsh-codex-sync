@@ -10,6 +10,10 @@
   <a href="README.zh-CN.md"><b>简体中文</b></a>
 </p>
 
+> **Fork 说明** — 本仓库是 [LaurentSocrates/dsh-codex-sync](https://github.com/LaurentSocrates/dsh-codex-sync)，fork 自 [Walvez/dsh-codex-sync](https://github.com/Walvez/dsh-codex-sync)。**1.8.0** 面向 DSH `0.3.0-rc.2`，新增 3-Tab Codex→DSH 导入、Sections/项目/单独会话视图、忽略名单、增量同步与回滚；DSH→Codex 导出在 `feat/dsh-to-codex` 分支。
+>
+> **通过插件索引安装** — 在 DSH 中启用 **Custom plugin indexes**，打开 **Plugins → Discover → Add index source**，填写 `https://github.com/LaurentSocrates/dsh-codex-sync`。
+
 [![npm version](https://img.shields.io/npm/v/dsh-codex-sync?color=cb3837&style=flat-square&logo=npm)](https://www.npmjs.com/package/dsh-codex-sync)
 [![npm downloads](https://img.shields.io/npm/dt/dsh-codex-sync?color=2088FF&style=flat-square&logo=npm)](https://www.npmjs.com/package/dsh-codex-sync)
 [![CI](https://github.com/Walvez/dsh-codex-sync/actions/workflows/ci.yml/badge.svg?style=flat-square)](https://github.com/Walvez/dsh-codex-sync/actions)
