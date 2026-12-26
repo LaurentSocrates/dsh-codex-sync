@@ -9,14 +9,14 @@
   <a href="README.zh-CN.md"><b>简体中文</b></a>
 </p>
 
-[![Version](https://img.shields.io/badge/version-1.8.4-2f80ed?style=flat-square)](package.json)
+[![Version](https://img.shields.io/badge/version-1.8.5-2f80ed?style=flat-square)](package.json)
 [![DSH](https://img.shields.io/badge/DSH-%5E0.3.0--rc.2-6c5ce7?style=flat-square)](package.json)
 [![Node](https://img.shields.io/badge/Node.js-%3E%3D22.5-339933?style=flat-square&logo=node.js&logoColor=white)](package.json)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=flat-square)](LICENSE)
 
 </div>
 
-> **Fork notice** — This repository is [LaurentSocrates/dsh-codex-sync](https://github.com/LaurentSocrates/dsh-codex-sync) (**v1.8.4**), forked from [Walvez/dsh-codex-sync](https://github.com/Walvez/dsh-codex-sync) under the MIT License (original attribution preserved in [LICENSE](LICENSE) and [NOTICE](NOTICE)). It targets **DSH `0.3.0-rc.2`** (`engines.dsh: ^0.3.0-rc.2`, `engines.node: >=22.5`) and is distributed via a **Git custom plugin index** (not published to npm).
+> **Fork notice** — This repository is [LaurentSocrates/dsh-codex-sync](https://github.com/LaurentSocrates/dsh-codex-sync) (**v1.8.5**), forked from [Walvez/dsh-codex-sync](https://github.com/Walvez/dsh-codex-sync) under the MIT License (original attribution preserved in [LICENSE](LICENSE) and [NOTICE](NOTICE)). It targets **DSH `0.3.0-rc.2`** (`engines.dsh: ^0.3.0-rc.2`, `engines.node: >=22.5`) and is distributed via a **Git custom plugin index** (not published to npm).
 
 ---
 
@@ -31,7 +31,7 @@ This fork is installed via DSH's custom plugin index (no npm package is publishe
    https://github.com/LaurentSocrates/dsh-codex-sync
    ```
    (Raw index manifest: `https://raw.githubusercontent.com/LaurentSocrates/dsh-codex-sync/main/index.json`)
-4. Search for **Codex Sync**, select version **1.8.4**, and click **Install**.
+4. Search for **Codex Sync**, select version **1.8.5**, and click **Install**.
 
 After installation, open **Plugins → Codex Sync** to access the configuration card, import manager, rollback, clear all, and feature toggles.
 
@@ -39,7 +39,7 @@ After installation, open **Plugins → Codex Sync** to access the configuration 
 
 ---
 
-## What's Included in 1.8.4
+## What's Included in 1.8.5
 
 ### 1. 3-Tab Import Manager (Projects / Sections / Standalone)
 - **Projects**: Groups Codex sessions by project and binds each project to a DSH workspace via its primary root.
@@ -82,14 +82,14 @@ The plugin configuration card splits cleanup into two explicit buttons (neither 
   - Automatically preserves the latest version of genuinely **DSH-continued** sessions (detected via per-session import baselines rather than message-signature heuristics) and reports them in `keptContinued`.
 
 ### 8. Built-in Agent Tools
-Registered on `main` (`1.8.4`):
+Registered on `main` (`1.8.5`):
 - `codex_sync_compat` — Read-only compatibility check (DSH version, Codex state schema warnings, table/thread counts, required DSH services).
 - `codex_sync_preview` — Dry-run catalog of Codex projects, sections, session counts, workspace conflicts, and warnings.
 - `codex_sync_import` — Imports selected `projectIds`, `projectNames`, or `ids` with explicit merge conflict confirmation (`confirmMergeProjects` / `noMerge`) and filter flags (`includeSubagents`, `includeAttachedThreads`, `includeArchived`, `includeIgnored`, `dryRun`).
 - `codex_sync_reset` — Deletes imported `codex-*` sessions (`scope: "sessions" | "all"`, optional `clearIgnore`, requires `confirm: true`).
 - `codex_sync_rollback` — Rolls back newly imported sessions by `runId`, `projectId`, or `rawId` (requires `confirm: true`).
 
-> **Note on DSH→Codex export tools**: `codex_sync_export*` agent tools are **not** included in `main` (`1.8.4`). Enhanced DSH→Codex export work lives on the `feat/dsh-to-codex` branch (unmerged / unreleased).
+> **Note on DSH→Codex export tools**: `codex_sync_export*` agent tools are **not** included in `main` (`1.8.5`). Enhanced DSH→Codex export work lives on the `feat/dsh-to-codex` branch (unmerged / unreleased).
 
 ### 9. Compatibility & Diagnostics
 - Auto-discovers the highest-version `~/.codex/state_N.sqlite` database.

@@ -1,19 +1,27 @@
 # Verified DSH runtime compatibility
 
-The PR #3 local follow-up was tested with the official npm/CLI
-`@deepseek-ai/dsh@0.2.0-rc.2`, its `@deepseek-ai/dsh-session@0.2.0-rc.2`
-and session-format catalog v4. Desktop version numbers are independent and
-are not substitutes for npm package versions.
+This fork is maintained for **DeepSeek Harness `0.3.0-rc.2`**:
 
-The optional MCP client peer admits `0.2.0-rc.2` explicitly, alongside the
-existing `^0.0.1-rc.1` range. This does not claim compatibility with every
-future 0.2 release or prove full MCP mirroring acceptance. Session import
-requires the host's production migration/catalog packages; development-only
-migration packages must not be installed into a production profile as a fix.
+- `package.json` declares `engines.dsh: "^0.3.0-rc.2"` and `engines.node: ">=22.5"`.
+- Imported sessions are written in the current DSH session format (v4) through the
+  host's production migration/catalog packages. Development-only migration
+  packages must not be installed into a production profile as a fix.
+- Codex metadata is read from `~/.codex/state_N.sqlite` (auto-discovered) and, for
+  the 0.17x sidebar layout, `~/.codex/.codex-global-state.sqlite`
+  (`sidebar-custom-sections-v3`); legacy `thread_sections` and
+  `.codex-global-state.json` are used as fallbacks.
+
+The optional MCP client peer accepts the 0.3.0-rc line; this does not claim
+compatibility with every future 0.3 release or prove full MCP mirroring
+acceptance.
 
 Use a profile dependency plus the bundle patch insert, as in
 `examples/web-profile.cordis.patch.yml`. Do not also add the same bundle to
 `dsh.profile.bundles`. Verify installation and actual activation without
 `plugin allow-version`; a composed configuration alone is insufficient.
 
-Node 20 requires the `zstd` executable for checksummed compression; newer Node runtimes with native Zstandard use the native API. The repair CLI already requires `zstd` for decompression. CI checks both compression paths.
+Installation from the Git-backed plugin index is documented in the README
+(`https://github.com/LaurentSocrates/dsh-codex-sync`). Node 20 required the
+`zstd` executable for checksummed compression; this fork requires Node >=22.5
+and uses the native Zstandard API where available. The repair CLI still
+requires `zstd` for decompression.

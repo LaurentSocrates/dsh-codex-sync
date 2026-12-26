@@ -9,14 +9,14 @@
   <a href="README.zh-CN.md"><b>简体中文</b></a>
 </p>
 
-[![Version](https://img.shields.io/badge/version-1.8.4-2f80ed?style=flat-square)](package.json)
+[![Version](https://img.shields.io/badge/version-1.8.5-2f80ed?style=flat-square)](package.json)
 [![DSH](https://img.shields.io/badge/DSH-%5E0.3.0--rc.2-6c5ce7?style=flat-square)](package.json)
 [![Node](https://img.shields.io/badge/Node.js-%3E%3D22.5-339933?style=flat-square&logo=node.js&logoColor=white)](package.json)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=flat-square)](LICENSE)
 
 </div>
 
-> **Fork 说明** — 本仓库是 [LaurentSocrates/dsh-codex-sync](https://github.com/LaurentSocrates/dsh-codex-sync)（**v1.8.4**），fork 自 [Walvez/dsh-codex-sync](https://github.com/Walvez/dsh-codex-sync)（MIT 协议，原始版权与致谢保留在 [LICENSE](LICENSE) 与 [NOTICE](NOTICE)）。当前版本面向 **DSH `0.3.0-rc.2`**（`engines.dsh: ^0.3.0-rc.2`，`engines.node: >=22.5`），通过 **Git 自定义插件索引** 分发，**未发布 npm 包**。
+> **Fork 说明** — 本仓库是 [LaurentSocrates/dsh-codex-sync](https://github.com/LaurentSocrates/dsh-codex-sync)（**v1.8.5**），fork 自 [Walvez/dsh-codex-sync](https://github.com/Walvez/dsh-codex-sync)（MIT 协议，原始版权与致谢保留在 [LICENSE](LICENSE) 与 [NOTICE](NOTICE)）。当前版本面向 **DSH `0.3.0-rc.2`**（`engines.dsh: ^0.3.0-rc.2`，`engines.node: >=22.5`），通过 **Git 自定义插件索引** 分发，**未发布 npm 包**。
 
 ---
 
@@ -31,7 +31,7 @@
    https://github.com/LaurentSocrates/dsh-codex-sync
    ```
    （索引 raw 地址：`https://raw.githubusercontent.com/LaurentSocrates/dsh-codex-sync/main/index.json`）
-4. 搜索 **Codex Sync**，选择 **1.8.4** 并点击 **Install**。
+4. 搜索 **Codex Sync**，选择 **1.8.5** 并点击 **Install**。
 
 安装完成后，在 **Plugins → Codex Sync** 配置卡片中即可打开导入管理器、执行回滚/完全清空以及切换各项同步开关。
 
@@ -39,7 +39,7 @@
 
 ---
 
-## 1.8.4 核心功能
+## 1.8.5 核心功能
 
 ### 1. 3-Tab 导入管理器（项目 / 分区 / 单独会话）
 - **项目（Projects）**：按项目聚合 Codex 会话，并按 primary root 绑定对应的 DSH Workspace。
@@ -81,14 +81,14 @@
   - 真正已在 **DSH 续聊** 的会话（按每会话 import baseline 判定，不再使用易误判的消息签名）会自动保留最新版本并列入 `keptContinued`。
 
 ### 8. 内置 Agent 工具
-`main`（`1.8.4`）已注册 5 个 Agent 工具：
+`main`（`1.8.5`）已注册 5 个 Agent 工具：
 - `codex_sync_compat` — 只读兼容诊断（DSH 版本、Codex state schema 警告、表/线程计数、依赖服务可用性）。
 - `codex_sync_preview` — 无写入预览 Codex 项目、分区、会话数、工作区冲突与警告。
 - `codex_sync_import` — 按 `projectIds`、`projectNames` 或 `ids` 导入，支持工作区冲突确认（`confirmMergeProjects` / `noMerge`）与过滤参数（`includeSubagents`、`includeAttachedThreads`、`includeArchived`、`includeIgnored`、`dryRun`）。
 - `codex_sync_reset` — 清理已导入的 `codex-*` 会话（`scope: "sessions" | "all"`，可选 `clearIgnore`，需 `confirm: true`）。
 - `codex_sync_rollback` — 按 `runId`、`projectId` 或 `rawId` 回滚新导入会话（需 `confirm: true`）。
 
-> **关于导出工具的说明**：`codex_sync_export*` 系列工具**不在** `main`（`1.8.4`）中；增强版 DSH→Codex 导出位于 `feat/dsh-to-codex` 分支，尚未合并/发布。
+> **关于导出工具的说明**：`codex_sync_export*` 系列工具**不在** `main`（`1.8.5`）中；增强版 DSH→Codex 导出位于 `feat/dsh-to-codex` 分支，尚未合并/发布。
 
 ### 9. 兼容检查与诊断
 - 自动发现最高版本的 `~/.codex/state_N.sqlite`。
