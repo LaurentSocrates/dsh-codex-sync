@@ -27,6 +27,18 @@
       },
       "versions": [
         {
+          "version": "1.8.1",
+          "publishTimestamp": 1798274479,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/LaurentSocrates/dsh-codex-sync",
+            "commit": "08c58a387ce6cfa085bb6a98155c1253051296a6"
+          },
+          "engines": {
+            "dsh": "^0.3.0-rc.2"
+          }
+        },
+        {
           "version": "1.8.0",
           "publishTimestamp": 1798129814,
           "source": {
