@@ -5,7 +5,7 @@
  */
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { rollbackImport } from '../lib/import-service.js'
@@ -58,6 +58,11 @@ function rollbackFixture(t, {
   }
 
   const ids = [...new Set([...importedIds, 'codex-keep', 'native-1'])]
+  for (const id of ids.filter((value) => value.startsWith('codex-'))) {
+    const dir = join(home, 'sessions', 'bucket', id)
+    mkdirSync(dir, { recursive: true })
+    writeFileSync(join(dir, 'session.v4.jsonl'), '')
+  }
   const persistence = { async list() { return ids.map((id) => ({ id })) } }
   const cacheDeletes = []
   const ctx = {
